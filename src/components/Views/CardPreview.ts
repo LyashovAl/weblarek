@@ -1,32 +1,35 @@
 import type { IProduct } from '../../types';
 import { Card } from './Card';
-import { categoryMap, CDN_URL } from '../../utils/constants';
-import type { IEvents } from '../base/Events';
+import { categoryMap } from '../../utils/constants';
+import { ensureElement } from '../../utils/utils';
 
-export class CardPreview extends Card<IProduct> {
+export class CardPreview extends Card<Omit<IProduct, 'price'> & { price: string; imageAlt: string; buttonText: string; buttonDisabled: boolean }> {
   protected imageElement: HTMLImageElement;
   protected categoryElement: HTMLElement;
   protected descriptionElement: HTMLElement;
   protected buttonElement: HTMLButtonElement;
 
-  constructor(container: HTMLElement, protected events: IEvents) {
+  constructor(container: HTMLElement, onClick: () => void) {
     super(container);
-    this.imageElement = container.querySelector('.card__image')!;
-    this.categoryElement = container.querySelector('.card__category')!;
-    this.descriptionElement = container.querySelector('.card__text')!;
-    this.buttonElement = container.querySelector('.card__button')!;
-    this.buttonElement.addEventListener('click', () => {
-  this.events.emit('card:buy', {
-    id: this._id});
-  });
+    this.imageElement = ensureElement<HTMLImageElement>('.card__image', container);
+    this.categoryElement = ensureElement<HTMLElement>('.card__category', container);
+    this.descriptionElement = ensureElement<HTMLElement>('.card__text', container);
+    this.buttonElement = ensureElement<HTMLButtonElement>('.card__button', container);
+    this.buttonElement.addEventListener('click', onClick);
   }
   set image(value: string) {
-    this.setImage(this.imageElement, `${CDN_URL}/${value}`, this.titleElement.textContent ?? undefined);
+    this.setImage(this.imageElement, value);
+  }
+  set imageAlt(value: string) {
+    this.imageElement.alt = value;
   }
 
   set category(value: string) {
     this.categoryElement.textContent = value;
-    this.categoryElement.className = `card__category ${categoryMap[value as keyof typeof categoryMap]}`;
+    const categoryClass = categoryMap[value as keyof typeof categoryMap];
+    this.categoryElement.className = categoryClass
+    ? `card__category ${categoryClass}`
+    : 'card__category';
   }
   set description(value: string) {
     this.descriptionElement.textContent = value;

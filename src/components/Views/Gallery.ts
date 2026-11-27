@@ -1,8 +1,14 @@
-export class Gallery {
-  constructor(protected container: HTMLElement) {
+import { Component } from '../base/Component';
+
+interface IGallery {
+  cards: HTMLElement[];
+}
+
+export class Gallery extends Component<IGallery> {
+  constructor(container: HTMLElement) {
+    super(container);
   }
-  render(cards: HTMLElement[]): HTMLElement {
+  set cards(cards: HTMLElement[]) {
     this.container.replaceChildren(...cards);
-    return this.container;
   }
 }

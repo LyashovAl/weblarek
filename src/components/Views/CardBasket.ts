@@ -1,19 +1,15 @@
 import type { IProduct } from '../../types';
 import { Card } from './Card';
-import type { IEvents } from '../base/Events';
+import { ensureElement } from '../../utils/utils';
 
-export class CardBasket extends Card<IProduct & { index: number }> {
+export class CardBasket extends Card<Omit<IProduct, 'price'> & { price: string; index: number }> {
   protected indexElement: HTMLElement;
   protected deleteButton: HTMLButtonElement;
-  constructor(container: HTMLElement, protected events: IEvents) {
+  constructor(container: HTMLElement, onDelete: () => void) {
     super(container);
-    this.indexElement = container.querySelector('.basket__item-index')!;
-    this.deleteButton = container.querySelector('.basket__item-delete')!;
-    this.deleteButton.addEventListener('click', () => {
-      this.events.emit('basket:remove', {
-        id: this._id
-      });
-    });
+    this.indexElement = ensureElement<HTMLElement>('.basket__item-index', container);
+    this.deleteButton = ensureElement<HTMLButtonElement>('.basket__item-delete', container);
+    this.deleteButton.addEventListener('click', onDelete);
   }
   set index(value: number) {
     this.indexElement.textContent = String(value);

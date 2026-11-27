@@ -1,4 +1,5 @@
-import { IBuyer, TPayment } from '../../types';
+import type { IBuyer, TPayment, TBuyerErrors } from '../../types';
+import type { IEvents } from '../base/Events';
 
 export class BuyerModel {
     protected payment: TPayment | null = null;
@@ -6,15 +7,13 @@ export class BuyerModel {
     protected phone: string = '';
     protected email: string = '';
 
+    constructor(protected events: IEvents) {}
+
     setBuyer(data: Partial<IBuyer>): void {
         Object.assign(this, data);
+        this.events.emit('buyer:changed');
     }
-    getBuyer(): {
-        payment: TPayment | null;
-        address: string;
-        phone: string;
-        email: string;
-    } {
+    getBuyer(): Omit<IBuyer, 'payment'> & { payment: TPayment | null } {
         return {
             payment: this.payment,
             address: this.address,
@@ -27,9 +26,10 @@ export class BuyerModel {
         this.address = '';
         this.phone = '';
         this.email = '';
+        this.events.emit('buyer:changed');
     }
-    validate(): Partial<Record<keyof IBuyer, string>> {
-        const errors: Partial<Record<keyof IBuyer, string>> = {};
+    validate(): TBuyerErrors {
+        const errors: TBuyerErrors = {};
         if (!this.payment) {
             errors.payment = 'Не выбран вид оплаты';
         }

@@ -1,17 +1,17 @@
 import type { IBuyer, TPayment } from '../../types';
 import { Form } from './Form';
 import type { IEvents } from '../base/Events';
-
-export class Order extends Form<Partial<IBuyer>> {
+import { ensureElement } from '../../utils/utils';
+export class Order extends Form<Omit<IBuyer, 'payment'> & { payment: TPayment | null }> {
   protected cardButton: HTMLButtonElement;
   protected cashButton: HTMLButtonElement;
   protected addressInput: HTMLInputElement;
 
   constructor(container: HTMLFormElement, events: IEvents) {
     super(container, events);
-    this.cardButton = container.querySelector('button[name="card"]')!;
-    this.cashButton = container.querySelector('button[name="cash"]')!;
-    this.addressInput = container.querySelector('input[name="address"]')!;
+    this.cardButton = ensureElement<HTMLButtonElement>('button[name="card"]', container);
+    this.cashButton = ensureElement<HTMLButtonElement>('button[name="cash"]', container);
+    this.addressInput = ensureElement<HTMLInputElement>('input[name="address"]', container);
     this.cardButton.addEventListener('click', () => {
       this.events.emit('order:payment', { payment: 'card' });
     });

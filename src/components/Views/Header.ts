@@ -1,12 +1,18 @@
 import type { IEvents } from '../base/Events';
+import { ensureElement } from '../../utils/utils';
+import { Component } from '../base/Component';
 
-export class Header {
+interface IHeader {
+  counter: number;
+}
+export class Header extends Component<IHeader> {
   protected counterElement: HTMLElement;
   protected basketButton: HTMLButtonElement;
 
-  constructor(container: HTMLElement, protected events: IEvents) {
-    this.counterElement = container.querySelector('.header__basket-counter')!;
-    this.basketButton = container.querySelector('.header__basket')!;
+  constructor( container: HTMLElement, protected events: IEvents) {
+    super(container);
+    this.counterElement = ensureElement<HTMLElement>('.header__basket-counter', container);
+    this.basketButton = ensureElement<HTMLButtonElement>('.header__basket', container);
     this.basketButton.addEventListener('click', () => {
       this.events.emit('basket:open');
     });

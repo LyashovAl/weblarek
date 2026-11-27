@@ -1,12 +1,19 @@
 import type { IEvents } from '../base/Events';
+import { ensureElement } from '../../utils/utils';
+import { Component } from '../base/Component';
 
-export class Modal {
+interface IModal {
+  content: HTMLElement;
+  isOpen: boolean;
+}
+export class Modal extends Component<IModal> {
 protected contentElement: HTMLElement;
   protected closeButton: HTMLButtonElement;
 
   constructor(protected container: HTMLElement, protected events: IEvents) {
-    this.contentElement = container.querySelector('.modal__content')!;
-    this.closeButton = container.querySelector('.modal__close')!;
+    super(container)
+    this.contentElement = ensureElement<HTMLElement>('.modal__content', container);
+    this.closeButton = ensureElement<HTMLButtonElement>('.modal__close', container);
     this.closeButton.addEventListener('click', () => {
       this.events.emit('modal:close');
     });

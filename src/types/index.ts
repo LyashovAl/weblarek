@@ -36,3 +36,4 @@ export interface IOrderResponse {
     id: string;
     total: number;
 }
+export type TBuyerErrors = Partial<Record<keyof IBuyer, string>>;
