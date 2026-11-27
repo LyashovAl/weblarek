@@ -2,20 +2,28 @@ import type { IProduct } from '../../types';
 import { Card } from './Card';
 import { categoryMap } from '../../utils/constants';
 import { ensureElement } from '../../utils/utils';
+import type { IEvents } from '../base/Events';
 
-export class CardPreview extends Card<Omit<IProduct, 'price'> & { price: string; imageAlt: string; buttonText: string; buttonDisabled: boolean }> {
+function isCategoryKey(value: string): value is keyof typeof
+categoryMap {
+  return Object.hasOwn(categoryMap, value);
+}
+type TCardPreviewState = Pick<IProduct, 'title' | 'image' | 'category' | 'description'> & { price: string; imageAlt: string; buttonText: string; buttonDisabled: boolean };
+export class CardPreview extends Card<TCardPreviewState> {
   protected imageElement: HTMLImageElement;
   protected categoryElement: HTMLElement;
   protected descriptionElement: HTMLElement;
   protected buttonElement: HTMLButtonElement;
 
-  constructor(container: HTMLElement, onClick: () => void) {
+  constructor(container: HTMLElement, protected events: IEvents) {
     super(container);
     this.imageElement = ensureElement<HTMLImageElement>('.card__image', container);
     this.categoryElement = ensureElement<HTMLElement>('.card__category', container);
     this.descriptionElement = ensureElement<HTMLElement>('.card__text', container);
     this.buttonElement = ensureElement<HTMLButtonElement>('.card__button', container);
-    this.buttonElement.addEventListener('click', onClick);
+    this.buttonElement.addEventListener('click', () => {
+      this.events.emit('card:click');
+    });
   }
   set image(value: string) {
     this.setImage(this.imageElement, value);
@@ -26,9 +34,9 @@ export class CardPreview extends Card<Omit<IProduct, 'price'> & { price: string;
 
   set category(value: string) {
     this.categoryElement.textContent = value;
-    const categoryClass = categoryMap[value as keyof typeof categoryMap];
-    this.categoryElement.className = categoryClass
-    ? `card__category ${categoryClass}`
+    const modifier = isCategoryKey(value) ? categoryMap[value] : undefined;
+    this.categoryElement.className = modifier
+    ? `card__category ${modifier}`
     : 'card__category';
   }
   set description(value: string) {

@@ -6,9 +6,14 @@ export class BuyerModel {
     protected address: string = '';
     protected phone: string = '';
     protected email: string = '';
+    protected isPending = false;
 
     constructor(protected events: IEvents) {}
 
+    setPending(value: boolean): void {
+        this.isPending = value;
+        this.events.emit('buyer:pending', { isPending: value });
+    }
     setBuyer(data: Partial<IBuyer>): void {
         Object.assign(this, data);
         this.events.emit('buyer:changed');

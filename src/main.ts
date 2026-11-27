@@ -25,6 +25,7 @@ const events = new EventEmitter();
 const catalog = new ProductCatalogModel(events);
 const cart = new CartModel(events);
 const buyer = new BuyerModel(events);
+let isPending = false;
 const api = new Api(API_URL);
 const larekApi = new LarekApi(api);
 const galleryElement = ensureElement<HTMLElement>('.gallery');
@@ -40,13 +41,14 @@ const contacts = new Contacts(cloneTemplate<HTMLFormElement>('#contacts'), event
 const success = new Success(cloneTemplate<HTMLElement>('#success'), events);
 const previewCard = new CardPreview(
     cloneTemplate<HTMLElement>('#card-preview'),
-    () => events.emit('card:click')
+    events
 );
 events.on('catalog:changed', () => {
     const cards = catalog.getProducts().map((product) => {
         const card = new CardCatalog(
             cloneTemplate<HTMLElement>('#card-catalog'),
-            () => catalog.setPreview(product)
+            events,
+            product.id
         );
         return card.render({
             title: product.title,
@@ -58,7 +60,15 @@ events.on('catalog:changed', () => {
             category: product.category
         })
     });
-    gallery.cards = cards;
+    gallery.render({
+        cards
+    });
+});
+events.on('card:select', (data: { id: string }) => {
+    const product = catalog.getProductById(data.id);
+    if (product) {
+        catalog.setPreview(product);
+    }
 });
 events.on('preview:changed', () => {
     const product = catalog.getPreview();
@@ -97,7 +107,8 @@ events.on('cart:changed', () => {
     const items = cart.getItems().map((product, index) => {
         const card = new CardBasket(
             cloneTemplate<HTMLElement>('#card-basket'),
-            () => cart.removeProduct(product)
+            events,
+            product.id
         );
         return card.render({
             title: product.title,
@@ -107,10 +118,20 @@ events.on('cart:changed', () => {
             index: index + 1
         });
     });
-    basketView.items = items;
-    basketView.price = cart.getTotal();
-    basketView.buttonDisabled = cart.getCount() === 0;
-    header.counter = cart.getCount();
+    basketView.render({
+        items,
+        price: cart.getTotal(),
+        buttonDisabled: cart.getCount() === 0
+    });
+    header.render({
+        counter: cart.getCount()
+    });
+});
+events.on('basket:delete', (data: { id: string }) => {
+    const product = catalog.getProductById(data.id);
+    if (product) {
+        cart.removeProduct(product);
+    }
 });
 events.on('basket:open', () => {
     modal.content = basketView.render();
@@ -123,16 +144,10 @@ events.on('success:close', () => {
     modal.isOpen = false;
 });
 events.on('order:open', () => {
-    const data = buyer.getBuyer();
-    const errors = buyer.validate();
-    const orderErrors = [errors.payment, errors.address].filter(Boolean);
-    modal.content = order.render({
-        payment: data.payment,
-        address: data.address,
-        valid: orderErrors.length === 0,
-        errors: orderErrors.join('; ')
-    })
-    modal.isOpen = true;
+    modal.render({
+        content: order.render(),
+        isOpen: true
+    });
 });
 events.on('order:payment', (data: { payment: TPayment }) => {
     buyer.setBuyer(data);
@@ -147,15 +162,20 @@ events.on('buyer:changed', () => {
     order.render({
         payment: data.payment,
         address: data.address,
-        valid: orderErrors.length === 0,
+        buttonDisabled: orderErrors.length > 0,
         errors: orderErrors.join('; ')
     });
 });
+events.on('buyer:pending', (data: { isPending: boolean }) => {
+    isPending = data.isPending;
+    const errors = buyer.validate();
+    const contactsErrors = [errors.email, errors.phone].filter(Boolean);
+    contacts.buttonDisabled = contactsErrors.length > 0 || isPending;
+});
 events.on('order:submit', () => {
-    const data = buyer.getBuyer();
-    modal.content = contacts.render({
-        email: data.email,
-        phone: data.phone
+    modal.render({
+        content: contacts.render(),
+        isOpen: true
     });
 });
 events.on('contacts:change', (data: Partial<IBuyer>) => {
@@ -168,31 +188,34 @@ events.on('buyer:changed', () => {
     contacts.render({
         email: data.email,
         phone: data.phone,
-        valid: contactsErrors.length === 0,
+        buttonDisabled: contactsErrors.length > 0 || isPending,
         errors: contactsErrors.join('; ')
     });
 });
 events.on('contacts:submit', () => {
     const buyerData = buyer.getBuyer();
     if (buyerData.payment !== null) {
-        contacts.submitting = true;
         const orderData: IOrderRequest = {
             ...buyerData,
             payment: buyerData.payment,
             total: cart.getTotal(),
             items: cart.getItems().map((item) => item.id)
         };
+        buyer.setPending(true);
         larekApi.order(orderData)
         .then((result) => {
-            modal.content = success.render({
-                total: result.total
+            modal.render({
+                content: success.render({ total: result.total }),
+                isOpen: true
             });
             cart.clear();
             buyer.clear();
         })
         .catch((error) => {
-            contacts.submitting = false;
             console.error('Ошибка оформления заказа:', error);
+        })
+        .finally(() => {
+            buyer.setPending(false);
         });
     }
 });

@@ -2,7 +2,9 @@ import type { IBuyer, TPayment } from '../../types';
 import { Form } from './Form';
 import type { IEvents } from '../base/Events';
 import { ensureElement } from '../../utils/utils';
-export class Order extends Form<Omit<IBuyer, 'payment'> & { payment: TPayment | null }> {
+
+type TOrderState = Pick<IBuyer, 'address'> & { payment: TPayment | null };
+export class Order extends Form<TOrderState> {
   protected cardButton: HTMLButtonElement;
   protected cashButton: HTMLButtonElement;
   protected addressInput: HTMLInputElement;
