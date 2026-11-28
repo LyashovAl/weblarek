@@ -25,7 +25,6 @@ const events = new EventEmitter();
 const catalog = new ProductCatalogModel(events);
 const cart = new CartModel(events);
 const buyer = new BuyerModel(events);
-let isPending = false;
 const api = new Api(API_URL);
 const larekApi = new LarekApi(api);
 const galleryElement = ensureElement<HTMLElement>('.gallery');
@@ -43,18 +42,21 @@ const previewCard = new CardPreview(
     cloneTemplate<HTMLElement>('#card-preview'),
     events
 );
+const formatPrice = (price: number | null): string => {
+    return price === null
+    ? 'Недоступно'
+    : `${price} синапсов`;
+};
 events.on('catalog:changed', () => {
     const cards = catalog.getProducts().map((product) => {
+        const { id } = product;
         const card = new CardCatalog(
             cloneTemplate<HTMLElement>('#card-catalog'),
-            events,
-            product.id
+            () => events.emit('card:select', { id })
         );
         return card.render({
             title: product.title,
-            price: product.price === null
-            ? 'Недоступно'
-            : `${product.price} синапсов`,
+            price: formatPrice(product.price),
             image: `${CDN_URL}${product.image}`,
             imageAlt: product.title,
             category: product.category
@@ -75,9 +77,7 @@ events.on('preview:changed', () => {
     if (product) {
         modal.content = previewCard.render({
             title: product.title,
-            price: product.price === null
-            ? 'Недоступно'
-            : `${product.price} синапсов`,
+            price: formatPrice(product.price),
             image: `${CDN_URL}${product.image}`,
             imageAlt: product.title,
             category: product.category,
@@ -105,16 +105,14 @@ events.on('card:click', () => {
 });
 events.on('cart:changed', () => {
     const items = cart.getItems().map((product, index) => {
+        const { id } = product;
         const card = new CardBasket(
             cloneTemplate<HTMLElement>('#card-basket'),
-            events,
-            product.id
+            () => events.emit('basket-card:delete-click', { id })
         );
         return card.render({
             title: product.title,
-            price: product.price === null
-            ? 'Недоступно'
-            : `${product.price} синапсов`,
+            price: formatPrice(product.price),
             index: index + 1
         });
     });
@@ -127,7 +125,7 @@ events.on('cart:changed', () => {
         counter: cart.getCount()
     });
 });
-events.on('basket:delete', (data: { id: string }) => {
+events.on('basket-card:delete-click', (data: { id: string }) => {
     const product = catalog.getProductById(data.id);
     if (product) {
         cart.removeProduct(product);
@@ -166,12 +164,6 @@ events.on('buyer:changed', () => {
         errors: orderErrors.join('; ')
     });
 });
-events.on('buyer:pending', (data: { isPending: boolean }) => {
-    isPending = data.isPending;
-    const errors = buyer.validate();
-    const contactsErrors = [errors.email, errors.phone].filter(Boolean);
-    contacts.buttonDisabled = contactsErrors.length > 0 || isPending;
-});
 events.on('order:submit', () => {
     modal.render({
         content: contacts.render(),
@@ -181,17 +173,19 @@ events.on('order:submit', () => {
 events.on('contacts:change', (data: Partial<IBuyer>) => {
     buyer.setBuyer(data);
 });
-events.on('buyer:changed', () => {
-    const data = buyer.getBuyer();
+const renderContacts = () => {
+    const { email, phone } = buyer.getBuyer();
     const errors = buyer.validate();
     const contactsErrors = [errors.email, errors.phone].filter(Boolean);
     contacts.render({
-        email: data.email,
-        phone: data.phone,
-        buttonDisabled: contactsErrors.length > 0 || isPending,
+        email,
+        phone,
+        buttonDisabled: contactsErrors.length > 0 || buyer.getPending(),
         errors: contactsErrors.join('; ')
     });
-});
+};
+events.on('buyer:changed', renderContacts);
+events.on('buyer:pending', renderContacts);
 events.on('contacts:submit', () => {
     const buyerData = buyer.getBuyer();
     if (buyerData.payment !== null) {
@@ -222,9 +216,9 @@ events.on('contacts:submit', () => {
 cart.clear();
 buyer.clear();
 larekApi.getProductList()
-    .then((data) => {
-        catalog.setProducts(data.items);
-    })
-    .catch((error) => {
-        console.error('Ошибка получения каталога:', error);
-    });
+.then((data) => {
+    catalog.setProducts(data.items);
+})
+.catch((error) => {
+    console.error('Ошибка получения каталога:', error);
+});

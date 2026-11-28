@@ -12,7 +12,7 @@ export class BuyerModel {
 
     setPending(value: boolean): void {
         this.isPending = value;
-        this.events.emit('buyer:pending', { isPending: value });
+        this.events.emit('buyer:pending');
     }
     setBuyer(data: Partial<IBuyer>): void {
         Object.assign(this, data);
@@ -38,15 +38,18 @@ export class BuyerModel {
         if (!this.payment) {
             errors.payment = 'Не выбран вид оплаты';
         }
-        if (!this.address) {
+        if (!this.address.trim()) {
             errors.address = 'Укажите адрес';
         }
-        if (!this.phone) {
+        if (!this.phone.trim()) {
             errors.phone = 'Укажите телефон';
         }
-        if (!this.email) {
+        if (!this.email.trim()) {
             errors.email = 'Укажите email';
         }
         return errors;
+    }
+    getPending(): boolean {
+        return this.isPending;
     }
 }
