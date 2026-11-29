@@ -1,7 +1,11 @@
 import { Component } from '../base/Component';
 import { ensureElement } from '../../utils/utils';
 
-export abstract class Card<T> extends Component<T> {
+interface ICardState {
+  title: string;
+  price: string;
+}
+export abstract class Card<T extends ICardState> extends Component<T> {
   protected titleElement: HTMLElement;
   protected priceElement: HTMLElement;
 

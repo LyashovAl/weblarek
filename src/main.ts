@@ -75,21 +75,23 @@ events.on('card:select', (data: { id: string }) => {
 events.on('preview:changed', () => {
     const product = catalog.getPreview();
     if (product) {
-        modal.content = previewCard.render({
-            title: product.title,
-            price: formatPrice(product.price),
-            image: `${CDN_URL}${product.image}`,
-            imageAlt: product.title,
-            category: product.category,
-            description: product.description,
-            buttonText: product.price === null
-            ? 'Недоступно'
-            : cart.hasProduct(product.id)
-            ? 'Удалить из корзины'
-            : 'Купить',
-            buttonDisabled: product.price === null
+        modal.render({
+            content: previewCard.render({
+                title: product.title,
+                price: formatPrice(product.price),
+                image: `${CDN_URL}${product.image}`,
+                imageAlt: product.title,
+                category: product.category,
+                description: product.description,
+                buttonText: product.price === null
+                ? 'Недоступно'
+                : cart.hasProduct(product.id)
+                ? 'Удалить из корзины'
+                : 'Купить',
+                buttonDisabled: product.price === null
+            }),
+            isOpen: true
         });
-        modal.isOpen = true;
     }
 });
 events.on('card:click', () => {
@@ -132,8 +134,10 @@ events.on('basket-card:delete-click', (data: { id: string }) => {
     }
 });
 events.on('basket:open', () => {
-    modal.content = basketView.render();
-    modal.isOpen = true
+    modal.render({
+        content: basketView.render(),
+        isOpen: true
+    });
 });
 events.on('modal:close', () => {
     modal.isOpen = false;
